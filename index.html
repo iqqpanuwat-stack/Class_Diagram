@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Diagram — อ่านพิมพ์เขียวของโปรแกรม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-base:#F4FAFC;
+    --bg-panel:#FFFFFF;
+    --bg-panel-2:#EAF5F9;
+    --grid-line:rgba(20,120,150,0.07);
+    --grid-line-strong:rgba(20,120,150,0.16);
+    --line-cyan:#0B7A91;
+    --line-cyan-dim:rgba(11,122,145,0.4);
+    --accent-amber:#FF7A3D;
+    --accent-amber-ink:#C74A0F;
+    --accent-amber-dim:rgba(255,122,61,0.14);
+    --text-primary:#122A3C;
+    --text-muted:#5C7686;
+    --text-faint:#8AA0AC;
+    --danger:#D8493B;
+    --good:#1E9E6B;
+    --radius:2px;
+    --mono:'IBM Plex Mono', monospace;
+    --sans:'IBM Plex Sans Thai', 'IBM Plex Mono', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg-base);
+    color:var(--text-primary);
+    font-family:var(--sans);
+    line-height:1.7;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size:32px 32px;
+  }
+  ::selection{ background:var(--accent-amber-dim); color:var(--text-primary); }
+
+  a{color:var(--line-cyan);}
+
+  /* ---------- layout shell ---------- */
+  .shell{ display:flex; min-height:100vh; }
+
+  .sidebar{
+    position:fixed; top:0; left:0; bottom:0; width:252px;
+    background:var(--bg-panel);
+    border-right:1px solid var(--grid-line-strong);
+    padding:28px 0 20px;
+    overflow-y:auto;
+    z-index:40;
+  }
+  .sidebar-brand{
+    padding:0 24px 20px;
+    border-bottom:1px solid var(--grid-line-strong);
+    margin-bottom:12px;
+  }
+  .sidebar-brand .tag{
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em;
+    color:var(--line-cyan); text-transform:uppercase;
+  }
+  .sidebar-brand h1{
+    font-size:17px; margin:8px 0 0; font-weight:600; letter-spacing:.01em;
+  }
+  .nav-group{ margin-bottom:6px; }
+  .nav-group-label{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.12em;
+    color:var(--text-muted); text-transform:uppercase;
+    padding:14px 24px 6px;
+  }
+  .nav-link{
+    display:flex; align-items:center; gap:10px;
+    padding:8px 24px; font-size:14.5px; color:var(--text-muted);
+    text-decoration:none; border-left:2px solid transparent;
+    cursor:pointer; transition:color .15s, border-color .15s, background .15s;
+  }
+  .nav-link .num{ font-family:var(--mono); font-size:11px; color:var(--line-cyan-dim); width:20px; flex-shrink:0;}
+  .nav-link:hover{ color:var(--text-primary); background:var(--bg-panel-2); }
+  .nav-link.active{ color:var(--text-primary); border-left-color:var(--accent-amber); background:var(--bg-panel-2); }
+  .nav-link.active .num{ color:var(--accent-amber-ink); }
+  .sidebar-foot{ padding:20px 24px 0; margin-top:10px; border-top:1px solid var(--grid-line-strong); }
+  .sidebar-foot .score-chip{
+    font-family:var(--mono); font-size:12px; color:var(--text-muted);
+    display:flex; justify-content:space-between;
+  }
+  .sidebar-foot .score-chip b{ color:var(--accent-amber-ink); }
+
+  .menu-toggle{ display:none; }
+
+  main{ margin-left:252px; width:calc(100% - 252px); }
+
+  section{
+    padding:88px 56px;
+    max-width:920px;
+    border-bottom:1px dashed var(--grid-line-strong);
+  }
+  section:last-of-type{ border-bottom:none; }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:.16em;
+    color:var(--line-cyan); text-transform:uppercase;
+    display:flex; align-items:center; gap:10px; margin-bottom:18px;
+  }
+  .eyebrow::before{ content:''; width:26px; height:1px; background:var(--line-cyan-dim); }
+
+  h2{
+    font-size:32px; font-weight:600; margin:0 0 18px; letter-spacing:-.01em;
+  }
+  h3{ font-size:19px; font-weight:600; margin:34px 0 12px; }
+  p{ color:#3E5A6C; max-width:66ch; }
+  p.lead{ font-size:17px; color:var(--text-primary); }
+
+  code, .mono{ font-family:var(--mono); }
+
+  /* ---------- hero ---------- */
+  #home{ padding-top:64px; }
+  .hero-grid{ display:flex; gap:56px; align-items:flex-start; flex-wrap:wrap; margin-top:36px;}
+  .hero-copy{ flex:1 1 320px; }
+  .hero-diagram{ flex:1 1 320px; }
+
+  .callout-list{ list-style:none; margin:22px 0 0; padding:0; display:flex; flex-direction:column; gap:10px;}
+  .callout-list li{
+    display:flex; gap:12px; font-size:14.5px; color:#3E5A6C;
+  }
+  .callout-list b{ color:var(--text-primary); }
+  .callout-list .mark{ color:var(--accent-amber-ink); font-family:var(--mono); }
+
+  /* ---------- class box (blueprint style) ---------- */
+  .blueprint-frame{
+    position:relative;
+    border:1px solid var(--line-cyan-dim);
+    background:rgba(14,147,174,.05);
+    padding:26px;
+  }
+  .blueprint-frame::before,.blueprint-frame::after,
+  .blueprint-frame .corner-tl,.blueprint-frame .corner-br{
+    content:''; position:absolute; width:12px; height:12px;
+    border:1px solid var(--line-cyan);
+  }
+  .blueprint-frame::before{ top:-1px; left:-1px; border-right:none; border-bottom:none; }
+  .blueprint-frame::after{ bottom:-1px; right:-1px; border-left:none; border-top:none; }
+
+  .classbox{
+    font-family:var(--mono); font-size:13.5px;
+    border:1px solid var(--line-cyan);
+    background:#FFFFFF;
+    color:var(--text-primary);
+    min-width:220px;
+    box-shadow:0 0 0 4px rgba(14,147,174,0.05);
+  }
+  .classbox .cb-name{
+    text-align:center; padding:9px 14px; font-weight:600;
+    border-bottom:1px solid var(--line-cyan-dim);
+    letter-spacing:.02em;
+  }
+  .classbox .cb-attrs, .classbox .cb-methods{
+    padding:8px 14px; min-height:14px;
+    border-bottom:1px solid var(--line-cyan-dim);
+  }
+  .classbox .cb-methods{ border-bottom:none; }
+  .classbox .row{ display:flex; gap:6px; font-size:12.5px; padding:2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .classbox .row .vis{ color:var(--accent-amber-ink); width:12px; flex-shrink:0;}
+  .classbox .row .nm{ color:var(--text-primary); }
+  .classbox .row .ty{ color:var(--text-muted); }
+  .classbox .row.empty{ color:var(--text-muted); font-style:normal; opacity:.5; }
+
+  .dim-label{
+    font-family:var(--mono); font-size:10.5px; color:var(--text-muted);
+    text-align:center; margin-top:10px; letter-spacing:.08em;
+  }
+
+  .annot-wrap{ position:relative; }
+  .annot{
+    position:absolute; font-family:var(--mono); font-size:11px; color:var(--line-cyan);
+    display:flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  .annot .dash{ width:22px; height:1px; background:var(--line-cyan-dim); }
+  .annot.a1{ top:8px; left:calc(100% + 8px); }
+  .annot.a2{ top:52%; left:calc(100% + 8px); transform:translateY(-50%); }
+  .annot.a3{ bottom:8px; left:calc(100% + 8px); }
+
+  /* ---------- builder (signature) ---------- */
+  .builder{
+    display:flex; gap:32px; flex-wrap:wrap; margin-top:28px;
+  }
+  .builder-controls{ flex:1 1 320px; }
+  .builder-preview{ flex:0 0 300px; position:sticky; top:24px; align-self:flex-start; }
+
+  .field-row{ display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+  select, input[type=text]{
+    font-family:var(--mono); font-size:13px;
+    background:var(--bg-panel-2); color:var(--text-primary);
+    border:1px solid var(--grid-line-strong);
+    padding:7px 9px; border-radius:var(--radius);
+  }
+  select:focus, input[type=text]:focus, textarea:focus{
+    outline:none; border-color:var(--line-cyan);
+  }
+  input[type=text]{ flex:1; min-width:0; }
+  .vis-select{ width:56px; flex-shrink:0; }
+  .type-input{ width:88px; flex-shrink:0; }
+
+  .icon-btn{
+    background:none; border:1px solid var(--grid-line-strong); color:var(--text-muted);
+    width:30px; height:30px; flex-shrink:0; cursor:pointer; font-family:var(--mono);
+    border-radius:var(--radius); font-size:14px;
+    transition:border-color .15s, color .15s;
+  }
+  .icon-btn:hover{ border-color:var(--danger); color:var(--danger); }
+
+  .add-btn{
+    font-family:var(--mono); font-size:12px; color:var(--line-cyan);
+    background:none; border:1px dashed var(--line-cyan-dim);
+    padding:8px 14px; cursor:pointer; border-radius:var(--radius);
+    margin-top:4px; margin-bottom:22px;
+  }
+  .add-btn:hover{ border-color:var(--line-cyan); background:rgba(14,147,174,0.07); }
+
+  label.field-label{
+    display:block; font-family:var(--mono); font-size:11px; color:var(--text-muted);
+    letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px;
+  }
+  .name-input{ width:100%; margin-bottom:26px; font-size:15px; padding:9px 12px;}
+
+  /* ---------- relationship cards ---------- */
+  .rel-grid{ display:flex; flex-direction:column; gap:1px; background:var(--grid-line-strong); margin-top:24px; }
+  .rel-card{
+    background:var(--bg-base);
+    display:grid; grid-template-columns:150px 1fr 1.1fr;
+    gap:24px; padding:24px 4px; align-items:center;
+  }
+  .rel-card .rel-name{ font-family:var(--mono); font-size:14px; color:var(--accent-amber-ink); }
+  .rel-card .rel-name span{ display:block; font-family:var(--sans); font-size:12.5px; color:var(--text-muted); margin-top:4px; }
+  .rel-card svg{ width:100%; height:56px; overflow:visible; }
+  .rel-card p{ font-size:13.5px; margin:0; }
+
+  /* ---------- multiplicity table ---------- */
+  table.mult-table{ width:100%; border-collapse:collapse; margin-top:22px; font-size:14px; }
+  table.mult-table th, table.mult-table td{
+    text-align:left; padding:11px 14px; border-bottom:1px solid var(--grid-line-strong);
+  }
+  table.mult-table th{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--text-muted); text-transform:uppercase; }
+  table.mult-table td:first-child{ font-family:var(--mono); color:var(--accent-amber-ink); width:90px; }
+
+  .mult-example{ margin-top:26px; }
+
+  /* ---------- lesson 4 tabs ---------- */
+  .tabbar{ display:flex; gap:1px; background:var(--grid-line-strong); margin-top:26px; }
+  .tabbtn{
+    flex:1; background:var(--bg-panel); color:var(--text-muted);
+    border:none; padding:12px 10px; font-family:var(--mono); font-size:12.5px;
+    cursor:pointer; letter-spacing:.03em;
+  }
+  .tabbtn.active{ background:var(--bg-base); color:var(--accent-amber-ink); }
+  .tabpanel{ display:none; border:1px solid var(--grid-line-strong); border-top:none; padding:26px; }
+  .tabpanel.active{ display:block; }
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+  .chip{
+    font-family:var(--mono); font-size:12.5px; color:var(--line-cyan);
+    border:1px solid var(--line-cyan-dim); padding:5px 10px; border-radius:var(--radius);
+  }
+
+  /* ---------- exercise ---------- */
+  .exercise-box{ margin-top:26px; }
+  textarea{
+    width:100%; min-height:180px; font-family:var(--mono); font-size:13.5px;
+    background:var(--bg-panel-2); color:var(--text-primary);
+    border:1px solid var(--grid-line-strong); padding:14px; resize:vertical;
+    border-radius:var(--radius); line-height:1.6;
+  }
+  .hint-toggle{
+    font-family:var(--mono); font-size:12px; color:var(--text-muted);
+    background:none; border:1px solid var(--grid-line-strong); padding:8px 14px;
+    cursor:pointer; margin-top:12px; border-radius:var(--radius);
+  }
+  .hint-toggle:hover{ color:var(--line-cyan); border-color:var(--line-cyan-dim); }
+  .hint-box{
+    display:none; margin-top:14px; padding:16px 18px; border-left:2px solid var(--accent-amber);
+    background:var(--accent-amber-dim); font-size:13.5px;
+  }
+  .hint-box.show{ display:block; }
+
+  /* ---------- quiz ---------- */
+  .quiz-item{ margin-bottom:30px; padding-bottom:26px; border-bottom:1px dashed var(--grid-line-strong); }
+  .quiz-item:last-child{ border-bottom:none; }
+  .quiz-q{ font-size:15.5px; font-weight:500; margin-bottom:14px; color:var(--text-primary); }
+  .quiz-opts{ display:flex; flex-direction:column; gap:8px; }
+  .quiz-opt{
+    display:flex; align-items:center; gap:10px; padding:10px 14px;
+    border:1px solid var(--grid-line-strong); cursor:pointer; font-size:13.5px;
+    transition:border-color .15s, background .15s;
+  }
+  .quiz-opt:hover{ border-color:var(--line-cyan-dim); }
+  .quiz-opt.selected{ border-color:var(--line-cyan); background:rgba(14,147,174,0.07); }
+  .quiz-opt.correct{ border-color:var(--good); background:rgba(127,214,168,0.1); color:var(--good); }
+  .quiz-opt.wrong{ border-color:var(--danger); background:rgba(232,115,90,0.1); color:var(--danger); }
+  .quiz-opt input{ accent-color:var(--accent-amber); }
+
+  .quiz-submit{
+    font-family:var(--mono); font-size:13px; color:#FFFFFF;
+    background:var(--accent-amber); border:none; padding:12px 24px;
+    cursor:pointer; margin-top:8px; border-radius:var(--radius); font-weight:600;
+    letter-spacing:.03em;
+  }
+  .quiz-submit:hover{ opacity:.88; }
+  .quiz-result{
+    margin-top:24px; padding:20px 22px; border:1px solid var(--line-cyan-dim);
+    font-family:var(--mono); display:none;
+  }
+  .quiz-result.show{ display:block; }
+  .quiz-result .big{ font-size:26px; color:var(--accent-amber-ink); }
+
+  footer{
+    padding:40px 56px 60px; color:var(--text-muted); font-size:12.5px; font-family:var(--mono);
+  }
+
+  @media (max-width: 860px){
+    .sidebar{ transform:translateX(-100%); transition:transform .2s; width:80%; max-width:280px; }
+    .sidebar.open{ transform:translateX(0); }
+    main{ margin-left:0; width:100%; }
+    section{ padding:64px 22px; }
+    .menu-toggle{
+      display:block; position:fixed; top:16px; left:16px; z-index:50;
+      background:var(--bg-panel); border:1px solid var(--line-cyan-dim); color:var(--text-primary);
+      width:40px; height:40px; font-family:var(--mono); cursor:pointer; border-radius:var(--radius);
+    }
+    .rel-card{ grid-template-columns:1fr; gap:12px; }
+    .builder-preview{ position:static; flex:1 1 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" id="menuToggle" aria-label="เปิดเมนู">≡</button>
+
+<div class="shell">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="tag">UML // 04.2</div>
+      <h1>Class Diagram</h1>
+    </div>
+
+    <div class="nav-group">
+      <a class="nav-link" data-target="home"><span class="num">00</span>หน้าแรก</a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">บทเรียน 1</div>
+      <a class="nav-link" data-target="lesson1"><span class="num">01</span>Class · Attribute · Method</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">บทเรียน 2</div>
+      <a class="nav-link" data-target="lesson2"><span class="num">02</span>ความสัมพันธ์</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">บทเรียน 3</div>
+      <a class="nav-link" data-target="lesson3"><span class="num">03</span>Multiplicity</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">บทเรียน 4</div>
+      <a class="nav-link" data-target="lesson4"><span class="num">04</span>ตัวอย่างระบบจริง</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">บทเรียน 5</div>
+      <a class="nav-link" data-target="lesson6"><span class="num">05</span>Quiz</a>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="score-chip"><span>คะแนน Quiz</span><b id="sidebarScore">— / 5</b></div>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- HOME -->
+    <section id="home">
+      <div class="eyebrow">พิมพ์เขียวของระบบ</div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="lead">Class Diagram คือแผนภาพที่บอกว่าในระบบมีคลาสอะไรบ้าง แต่ละคลาสเก็บข้อมูลอะไร ทำอะไรได้ และเกี่ยวข้องกับคลาสอื่นยังไง — เหมือนพิมพ์เขียวของช่างที่บอกโครงสร้างก่อนลงมือสร้างจริง</p>
+          <p>ก่อนเปิด Unity แล้วพิมพ์โค้ดรัวๆ ลองวาดกล่องพวกนี้บนกระดาษก่อนสักครั้ง จะเห็นว่าระบบทั้งเกมประกอบด้วยอะไรบ้าง โดยที่ยังไม่ต้องเขียนโค้ดสักบรรทัด</p>
+          <ul class="callout-list">
+            <li><span class="mark">01</span><span><b>คลาสหนึ่งคลาส</b> แบ่งเป็น 3 ส่วนเสมอ: ชื่อ, ข้อมูล (attribute), ฟังก์ชัน (method)</span></li>
+            <li><span class="mark">02</span><span><b>เส้นเชื่อม</b> ระหว่างคลาสบอกความสัมพันธ์ 5 แบบ ที่มีความหมายต่างกัน</span></li>
+            <li><span class="mark">03</span><span><b>ตัวเลขที่หัวเส้น</b> (Multiplicity) บอกว่าฝั่งหนึ่งเชื่อมกับอีกฝั่งได้กี่ตัว</span></li>
+          </ul>
+        </div>
+        <div class="hero-diagram">
+          <div class="blueprint-frame">
+            <div class="annot-wrap">
+              <div class="classbox" style="max-width:230px;">
+                <div class="cb-name">Player</div>
+                <div class="cb-attrs">
+                  <div class="row"><span class="vis">-</span><span class="nm">health</span><span class="ty">: int</span></div>
+                  <div class="row"><span class="vis">-</span><span class="nm">speed</span><span class="ty">: float</span></div>
+                </div>
+                <div class="cb-methods">
+                  <div class="row"><span class="vis">+</span><span class="nm">Move()</span></div>
+                  <div class="row"><span class="vis">+</span><span class="nm">Jump()</span></div>
+                </div>
+              </div>
+              <div class="annot a1"><span class="dash"></span>ชื่อคลาส</div>
+              <div class="annot a2"><span class="dash"></span>attribute — ข้อมูลที่เก็บ</div>
+              <div class="annot a3"><span class="dash"></span>method — สิ่งที่คลาสทำได้</div>
+            </div>
+          </div>
+          <div class="dim-label">แผ่นที่ 00 — ตัวอย่างคลาส Player</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LESSON 1 -->
+    <section id="lesson1">
+      <div class="eyebrow">บทเรียน 1 / 05</div>
+      <h2>Class · Attribute · Method</h2>
+      <p class="lead">คลาสหนึ่งคลาสมีสามชั้นเสมอ ชั้นบนคือชื่อ ชั้นกลางคือข้อมูล ชั้นล่างคือความสามารถ ลองประกอบคลาสของตัวเองดูด้านล่างนี้ แล้วดูกล่องพิมพ์เขียวทางขวาเปลี่ยนตามสดๆ</p>
+
+      <h3>เครื่องหมายระดับการเข้าถึง</h3>
+      <table class="mult-table">
+        <thead><tr><th>สัญลักษณ์</th><th>ความหมาย</th></tr></thead>
+        <tbody>
+          <tr><td>+</td><td>Public — เรียกใช้จากคลาสอื่นได้</td></tr>
+          <tr><td>-</td><td>Private — ใช้ได้เฉพาะในคลาสตัวเอง</td></tr>
+          <tr><td>#</td><td>Protected — ใช้ได้ในคลาสตัวเองกับคลาสลูก</td></tr>
+        </tbody>
+      </table>
+
+      <h3>กระดานประกอบคลาส</h3>
+      <div class="builder">
+        <div class="builder-controls">
+          <label class="field-label">ชื่อคลาส</label>
+          <input type="text" id="className" class="name-input" value="Player">
+
+          <label class="field-label">Attributes</label>
+          <div id="attrList"></div>
+          <button class="add-btn" id="addAttr">+ เพิ่ม attribute</button>
+
+          <label class="field-label">Methods</label>
+          <div id="methodList"></div>
+          <button class="add-btn" id="addMethod">+ เพิ่ม method</button>
+        </div>
+
+        <div class="builder-preview">
+          <div class="blueprint-frame">
+            <div class="classbox" id="livePreview"></div>
+          </div>
+          <div class="dim-label">อัปเดตสด — ตามที่กรอกด้านซ้าย</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LESSON 2 -->
+    <section id="lesson2">
+      <div class="eyebrow">บทเรียน 2 / 05</div>
+      <h2>ความสัมพันธ์ระหว่างคลาส</h2>
+      <p class="lead">เส้นที่เชื่อมสองคลาสไม่ได้มีแบบเดียว แต่ละแบบสื่อความหมายไม่เหมือนกัน เลือกให้ถูกจะช่วยให้คนอ่านแผนภาพเข้าใจระบบได้แม่นกว่าโค้ดจริงเสียอีก</p>
+
+      <div class="rel-grid">
+
+        <div class="rel-card">
+          <div class="rel-name">Association<span>ใช้งานทั่วไป</span></div>
+          <svg viewBox="0 0 220 56"><line x1="10" y1="28" x2="210" y2="28" stroke="var(--line-cyan)" stroke-width="1.5"/></svg>
+          <p>คลาสหนึ่งรู้จักและใช้งานอีกคลาสหนึ่ง เช่น <span class="mono">Player</span> ถืออาวุธของ <span class="mono">Weapon</span> ความสัมพันธ์แบบพื้นฐานที่สุด</p>
+        </div>
+
+        <div class="rel-card">
+          <div class="rel-name">Aggregation<span>มี แต่แยกกันได้</span></div>
+          <svg viewBox="0 0 220 56"><line x1="26" y1="28" x2="210" y2="28" stroke="var(--line-cyan)" stroke-width="1.5"/><polygon points="10,28 26,20 42,28 26,36" fill="var(--bg-base)" stroke="var(--line-cyan)" stroke-width="1.5"/></svg>
+          <p>คลาสหนึ่ง "มี" อีกคลาสหนึ่ง แต่ลบคลาสแม่แล้วคลาสลูกยังอยู่ได้ เช่น <span class="mono">Team</span> มี <span class="mono">Player</span> — ทีมยุบไป ผู้เล่นก็ยังอยู่</p>
+        </div>
+
+        <div class="rel-card">
+          <div class="rel-name">Composition<span>ประกอบด้วย แยกไม่ได้</span></div>
+          <svg viewBox="0 0 220 56"><line x1="26" y1="28" x2="210" y2="28" stroke="var(--line-cyan)" stroke-width="1.5"/><polygon points="10,28 26,20 42,28 26,36" fill="var(--line-cyan)" stroke="var(--line-cyan)" stroke-width="1.5"/></svg>
+          <p>คลาสหนึ่งประกอบด้วยอีกคลาสหนึ่งอย่างแยกกันไม่ได้ เช่น <span class="mono">House</span> มี <span class="mono">Room</span> — บ้านหายไป ห้องก็หายไปด้วย</p>
+        </div>
+
+        <div class="rel-card">
+          <div class="rel-name">Inheritance<span>สืบทอด</span></div>
+          <svg viewBox="0 0 220 56"><line x1="34" y1="28" x2="210" y2="28" stroke="var(--line-cyan)" stroke-width="1.5"/><polygon points="10,28 34,18 34,38" fill="var(--bg-base)" stroke="var(--line-cyan)" stroke-width="1.5"/></svg>
+          <p>คลาสลูกรับคุณสมบัติของคลาสแม่มาใช้ต่อ เช่น <span class="mono">Player</span> และ <span class="mono">Enemy</span> สืบทอดมาจาก <span class="mono">Character</span></p>
+        </div>
+
+        <div class="rel-card">
+          <div class="rel-name">Dependency<span>ใช้งานชั่วคราว</span></div>
+          <svg viewBox="0 0 220 56"><line x1="10" y1="28" x2="200" y2="28" stroke="var(--line-cyan)" stroke-width="1.5" stroke-dasharray="5 5"/><polygon points="200,22 214,28 200,34" fill="var(--line-cyan)"/></svg>
+          <p>คลาสหนึ่งเรียกใช้อีกคลาสแค่ชั่วครู่ ไม่ได้ถือครองไว้ถาวร เช่น <span class="mono">Player</span> เรียกใช้ <span class="mono">Item</span> ตอนเก็บไอเท็ม</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- LESSON 3 -->
+    <section id="lesson3">
+      <div class="eyebrow">บทเรียน 3 / 05</div>
+      <h2>Multiplicity</h2>
+      <p class="lead">ตัวเลขข้างเส้นบอกว่าแต่ละฝั่งของความสัมพันธ์เชื่อมกับอีกฝั่งได้กี่ตัว อ่านจากปลายเส้นฝั่งนั้นๆ</p>
+
+      <table class="mult-table">
+        <thead><tr><th>สัญลักษณ์</th><th>ความหมาย</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>มีได้พอดี 1 ตัว</td></tr>
+          <tr><td>0..1</td><td>มีหรือไม่มีก็ได้ อย่างมาก 1 ตัว</td></tr>
+          <tr><td>*</td><td>มีกี่ตัวก็ได้ ไม่จำกัด</td></tr>
+          <tr><td>1..*</td><td>ต้องมีอย่างน้อย 1 ตัวขึ้นไป</td></tr>
+          <tr><td>0..*</td><td>ตั้งแต่ 0 ตัวขึ้นไป</td></tr>
+        </tbody>
+      </table>
+
+      <div class="mult-example blueprint-frame">
+        <svg viewBox="0 0 460 90" width="100%" height="90">
+          <text x="30" y="30" fill="var(--text-primary)" font-family="IBM Plex Mono" font-size="13">Player</text>
+          <text x="360" y="30" fill="var(--text-primary)" font-family="IBM Plex Mono" font-size="13">Item</text>
+          <line x1="90" y1="26" x2="350" y2="26" stroke="var(--line-cyan)" stroke-width="1.5"/>
+          <text x="98" y="50" fill="var(--accent-amber)" font-family="IBM Plex Mono" font-size="12">1</text>
+          <text x="320" y="50" fill="var(--accent-amber)" font-family="IBM Plex Mono" font-size="12">0..*</text>
+        </svg>
+        <p style="text-align:center; margin:6px auto 0;">ผู้เล่น 1 คน ถือไอเท็มได้ตั้งแต่ 0 ชิ้นขึ้นไป</p>
+      </div>
+    </section>
+
+    <!-- LESSON 4 -->
+    <section id="lesson4">
+      <div class="eyebrow">บทเรียน 4 / 05</div>
+      <h2>ตัวอย่างระบบจริง</h2>
+      <p class="lead">ลองดูว่าคลาสหลักของระบบที่คุ้นเคยมีอะไรบ้าง — ระบบร้านค้า ห้องสมุด และเกมแนว Roblox / Unity</p>
+
+      <div class="tabbar">
+        <button class="tabbtn active" data-tab="shop">ระบบร้านค้า</button>
+        <button class="tabbtn" data-tab="library">ระบบห้องสมุด</button>
+        <button class="tabbtn" data-tab="game">เกม Roblox / Unity</button>
+      </div>
+
+      <div class="tabpanel active" id="tab-shop">
+        <div class="chip-row">
+          <span class="chip">Customer</span><span class="chip">Order</span><span class="chip">Product</span><span class="chip">Payment</span>
+        </div>
+        <p><span class="mono">Customer</span> สั่ง <span class="mono">Order</span> ได้หลายครั้ง (1 — 0..*) แต่ละ <span class="mono">Order</span> ประกอบด้วย <span class="mono">Product</span> อย่างน้อย 1 ชิ้น และจบด้วย <span class="mono">Payment</span> หนึ่งรายการต่อหนึ่งออเดอร์</p>
+      </div>
+
+      <div class="tabpanel" id="tab-library">
+        <div class="chip-row">
+          <span class="chip">Book</span><span class="chip">Member</span><span class="chip">Loan</span><span class="chip">Librarian</span>
+        </div>
+        <p><span class="mono">Member</span> ยืมหนังสือผ่าน <span class="mono">Loan</span> ซึ่งเชื่อมระหว่าง <span class="mono">Member</span> กับ <span class="mono">Book</span> ส่วน <span class="mono">Librarian</span> เป็นคนดูแลการยืม-คืนทั้งระบบ</p>
+      </div>
+
+      <div class="tabpanel" id="tab-game">
+        <div class="chip-row">
+          <span class="chip">Player</span><span class="chip">Weapon</span><span class="chip">Enemy</span><span class="chip">Item</span><span class="chip">Inventory</span>
+        </div>
+        <p><span class="mono">Player</span> และ <span class="mono">Enemy</span> สืบทอดจาก <span class="mono">Character</span> ตัวเดียวกัน <span class="mono">Player</span> ถือ <span class="mono">Weapon</span> ได้ 1 อัน และเก็บ <span class="mono">Item</span> ไว้ใน <span class="mono">Inventory</span> ได้หลายชิ้น</p>
+      </div>
+    </section>
+
+    <!-- LESSON 5 -->
+    <section id="lesson6">
+      <div class="eyebrow">บทเรียน 5 / 05</div>
+      <h2>Quiz</h2>
+      <p class="lead">ทบทวนสิ่งที่ผ่านมา 5 ข้อ ตอบแล้วกดส่งเพื่อดูคะแนนและเฉลย</p>
+
+      <div id="quizForm">
+        <div class="quiz-item" data-q="0">
+          <div class="quiz-q">1. สัญลักษณ์ △ (สามเหลี่ยมกลวง) ในแผนภาพคลาสหมายถึงความสัมพันธ์แบบใด?</div>
+          <div class="quiz-opts">
+            <label class="quiz-opt"><input type="radio" name="q0" value="0">Inheritance — การสืบทอด</label>
+            <label class="quiz-opt"><input type="radio" name="q0" value="1">Aggregation — มีแต่แยกกันได้</label>
+            <label class="quiz-opt"><input type="radio" name="q0" value="2">Dependency — ใช้งานชั่วคราว</label>
+            <label class="quiz-opt"><input type="radio" name="q0" value="3">Association — ใช้งานทั่วไป</label>
+          </div>
+        </div>
+
+        <div class="quiz-item" data-q="1">
+          <div class="quiz-q">2. Composition ต่างจาก Aggregation ตรงไหน?</div>
+          <div class="quiz-opts">
+            <label class="quiz-opt"><input type="radio" name="q1" value="0">Composition ใช้ได้กับคลาสแม่เท่านั้น</label>
+            <label class="quiz-opt"><input type="radio" name="q1" value="1">Composition แยกกันไม่ได้ ถ้าคลาสแม่หายไป คลาสลูกก็หายไปด้วย ส่วน Aggregation แยกกันได้</label>
+            <label class="quiz-opt"><input type="radio" name="q1" value="2">ทั้งสองแบบเหมือนกันทุกอย่าง ต่างแค่ชื่อ</label>
+            <label class="quiz-opt"><input type="radio" name="q1" value="3">Aggregation ใช้กับ method เท่านั้น</label>
+          </div>
+        </div>
+
+        <div class="quiz-item" data-q="2">
+          <div class="quiz-q">3. เครื่องหมาย "-" หน้า attribute หมายถึงระดับการเข้าถึงแบบใด?</div>
+          <div class="quiz-opts">
+            <label class="quiz-opt"><input type="radio" name="q2" value="0">Public</label>
+            <label class="quiz-opt"><input type="radio" name="q2" value="1">Protected</label>
+            <label class="quiz-opt"><input type="radio" name="q2" value="2">Private</label>
+            <label class="quiz-opt"><input type="radio" name="q2" value="3">Static</label>
+          </div>
+        </div>
+
+        <div class="quiz-item" data-q="3">
+          <div class="quiz-q">4. Multiplicity แบบ "1..*" หมายความว่าอย่างไร?</div>
+          <div class="quiz-opts">
+            <label class="quiz-opt"><input type="radio" name="q3" value="0">มีได้ไม่เกิน 1 ตัว</label>
+            <label class="quiz-opt"><input type="radio" name="q3" value="1">มีหรือไม่มีก็ได้</label>
+            <label class="quiz-opt"><input type="radio" name="q3" value="2">ต้องมีอย่างน้อย 1 ตัวขึ้นไป</label>
+            <label class="quiz-opt"><input type="radio" name="q3" value="3">มีได้พอดี 1 ตัวเท่านั้น</label>
+          </div>
+        </div>
+
+        <div class="quiz-item" data-q="4">
+          <div class="quiz-q">5. เส้นประพร้อมหัวลูกศร (- - - &gt;) ใช้แทนความสัมพันธ์แบบใด?</div>
+          <div class="quiz-opts">
+            <label class="quiz-opt"><input type="radio" name="q4" value="0">Inheritance</label>
+            <label class="quiz-opt"><input type="radio" name="q4" value="1">Composition</label>
+            <label class="quiz-opt"><input type="radio" name="q4" value="2">Dependency</label>
+            <label class="quiz-opt"><input type="radio" name="q4" value="3">Aggregation</label>
+          </div>
+        </div>
+
+        <button class="quiz-submit" id="quizSubmit">ส่งคำตอบ</button>
+        <div class="quiz-result" id="quizResult">
+          <div>คะแนนของคุณ</div>
+          <div class="big" id="quizScoreBig">0 / 5</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>บทเรียน Class Diagram — ทำเพื่อประกอบการออกแบบระบบเกมด้วย Unity</footer>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  // ---------- sidebar nav + mobile toggle ----------
+  var links = document.querySelectorAll('.nav-link');
+  var sections = document.querySelectorAll('main section');
+  var sidebar = document.getElementById('sidebar');
+  var menuToggle = document.getElementById('menuToggle');
+
+  links.forEach(function(link){
+    link.addEventListener('click', function(){
+      var target = document.getElementById(link.dataset.target);
+      if(target){ target.scrollIntoView({behavior:'smooth', block:'start'}); }
+      sidebar.classList.remove('open');
+    });
+  });
+
+  menuToggle.addEventListener('click', function(){
+    sidebar.classList.toggle('open');
+  });
+
+  function setActiveLink(){
+    var pos = window.scrollY + 140;
+    var current = sections[0];
+    sections.forEach(function(sec){
+      if(sec.offsetTop <= pos){ current = sec; }
+    });
+    links.forEach(function(link){
+      link.classList.toggle('active', link.dataset.target === current.id);
+    });
+  }
+  window.addEventListener('scroll', setActiveLink);
+  setActiveLink();
+
+  // ---------- class box builder ----------
+  var attrList = document.getElementById('attrList');
+  var methodList = document.getElementById('methodList');
+  var classNameInput = document.getElementById('className');
+  var livePreview = document.getElementById('livePreview');
+
+  function makeRow(kind, vis, name, type){
+    var row = document.createElement('div');
+    row.className = 'field-row';
+    row.innerHTML =
+      '<select class="vis-select vis-input">' +
+        '<option value="+"' + (vis==='+'?' selected':'') + '>+</option>' +
+        '<option value="-"' + (vis==='-'?' selected':'') + '>-</option>' +
+        '<option value="#"' + (vis==='#'?' selected':'') + '>#</option>' +
+      '</select>' +
+      '<input type="text" class="name-input-row" placeholder="' + (kind==='attr' ? 'ชื่อ attribute' : 'ชื่อ method()') + '" value="' + name + '">' +
+      '<input type="text" class="type-input type-input-row" placeholder="' + (kind==='attr' ? 'type' : 'return') + '" value="' + type + '">' +
+      '<button type="button" class="icon-btn remove-btn">×</button>';
+    row.querySelector('.remove-btn').addEventListener('click', function(){
+      row.remove(); renderPreview();
+    });
+    row.querySelectorAll('select, input').forEach(function(el){
+      el.addEventListener('input', renderPreview);
+    });
+    return row;
+  }
+
+  function addAttrRow(vis, name, type){
+    attrList.appendChild(makeRow('attr', vis||'-', name||'', type||'int'));
+  }
+  function addMethodRow(vis, name, type){
+    methodList.appendChild(makeRow('method', vis||'+', name||'', type||''));
+  }
+
+  document.getElementById('addAttr').addEventListener('click', function(){
+    addAttrRow('-','newField','string'); renderPreview();
+  });
+  document.getElementById('addMethod').addEventListener('click', function(){
+    addMethodRow('+','NewMethod()',''); renderPreview();
+  });
+  classNameInput.addEventListener('input', renderPreview);
+
+  function renderPreview(){
+    var name = classNameInput.value.trim() || 'ClassName';
+    var attrRows = attrList.querySelectorAll('.field-row');
+    var methodRows = methodList.querySelectorAll('.field-row');
+
+    var attrsHtml = '';
+    attrRows.forEach(function(row){
+      var vis = row.querySelector('.vis-input').value;
+      var nm = row.querySelector('.name-input-row').value.trim();
+      var ty = row.querySelector('.type-input-row').value.trim();
+      if(!nm) return;
+      attrsHtml += '<div class="row"><span class="vis">'+vis+'</span><span class="nm">'+escapeHtml(nm)+'</span>' + (ty ? '<span class="ty">: '+escapeHtml(ty)+'</span>' : '') + '</div>';
+    });
+    if(!attrsHtml) attrsHtml = '<div class="row empty">—</div>';
+
+    var methodsHtml = '';
+    methodRows.forEach(function(row){
+      var vis = row.querySelector('.vis-input').value;
+      var nm = row.querySelector('.name-input-row').value.trim();
+      var ty = row.querySelector('.type-input-row').value.trim();
+      if(!nm) return;
+      methodsHtml += '<div class="row"><span class="vis">'+vis+'</span><span class="nm">'+escapeHtml(nm)+'</span>' + (ty ? '<span class="ty">: '+escapeHtml(ty)+'</span>' : '') + '</div>';
+    });
+    if(!methodsHtml) methodsHtml = '<div class="row empty">—</div>';
+
+    livePreview.innerHTML =
+      '<div class="cb-name">'+escapeHtml(name)+'</div>' +
+      '<div class="cb-attrs">'+attrsHtml+'</div>' +
+      '<div class="cb-methods">'+methodsHtml+'</div>';
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // seed with Player example
+  addAttrRow('-','health','int');
+  addAttrRow('-','speed','float');
+  addMethodRow('+','Move()','');
+  addMethodRow('+','Jump()','');
+  renderPreview();
+
+  // ---------- lesson 4 tabs ----------
+  var tabbtns = document.querySelectorAll('.tabbtn');
+  tabbtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabbtns.forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.tabpanel').forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ---------- quiz ----------
+  var answers = [0,1,2,2,2];
+  var quizSubmit = document.getElementById('quizSubmit');
+  var quizResult = document.getElementById('quizResult');
+  var quizScoreBig = document.getElementById('quizScoreBig');
+  var sidebarScore = document.getElementById('sidebarScore');
+
+  quizSubmit.addEventListener('click', function(){
+    var score = 0;
+    for(var i=0;i<5;i++){
+      var selected = document.querySelector('input[name="q'+i+'"]:checked');
+      var opts = document.querySelectorAll('.quiz-item[data-q="'+i+'"] .quiz-opt');
+      opts.forEach(function(opt, idx){
+        opt.classList.remove('correct','wrong');
+        if(idx === answers[i]) opt.classList.add('correct');
+      });
+      if(selected){
+        var chosenIdx = parseInt(selected.value,10);
+        if(chosenIdx === answers[i]){ score++; }
+        else{
+          opts[chosenIdx].classList.add('wrong');
+          opts[chosenIdx].classList.remove('correct');
+          opts[answers[i]].classList.add('correct');
+        }
+      }
+    }
+    quizScoreBig.textContent = score + ' / 5';
+    quizResult.classList.add('show');
+    sidebarScore.textContent = score + ' / 5';
+    quizResult.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+})();
+</script>
+
+</body>
+</html>
